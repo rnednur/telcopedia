@@ -1,0 +1,67 @@
+# {{ table_id }}
+
+**Domain**: [[{{ domain }}]]
+**Schema**: `{{ dataset }}.{{ table_id }}`
+**Context membership**: {% for ctx in contexts %}[[{{ ctx }}]]{% if not loop.last %}, {% endif %}{% endfor %}{% if not contexts %}*unassigned*{% endif %}
+
+**Temporal resolution**: {{ temporal_resolution | default("unknown") }}
+**Partition column**: {% if partition_column %}`{{ partition_column }}` ({{ partition_type }}){% else %}*none*{% endif %}
+
+**Approximate row count**: {{ row_count | default("unknown") }}
+**Data freshness SLA**: {{ freshness_sla | default("unknown") }}
+**Skill file version**: v{{ version | default(1) }}  |  Last updated: {{ updated_at }}
+**Staleness status**: {{ staleness_status | default("FRESH") }}
+
+## What this table contains
+
+{{ description }}
+
+## Key columns
+
+| Column | Type | Description | Notes |
+|--------|------|-------------|-------|
+{% for col in key_columns -%}
+| `{{ col.name }}` | {{ col.type }} | {{ col.description | default("") }} | {{ col.notes | default("") }} |
+{% endfor %}
+
+## Business rules
+
+{% for rule in business_rules -%}
+- {{ rule }}
+{% else -%}
+- *No business rules documented yet.*
+{% endfor %}
+
+## Common queries this table answers
+
+{% for q in common_queries -%}
+- "{{ q }}"
+{% else -%}
+- *No example queries documented yet.*
+{% endfor %}
+
+## Gotchas
+
+{% for gotcha in gotchas -%}
+- {{ gotcha }}
+{% else -%}
+- *No gotchas documented yet.*
+{% endfor %}
+
+## Related tables
+
+{% for rel in related_tables -%}
+- [[{{ rel.table_id }}]] — {{ rel.description }} (join via `{{ rel.join_col }}`)
+{% else -%}
+- *No related tables identified yet.*
+{% endfor %}
+
+## Reliability
+
+| Join path | Validated queries | Failure rate | Last validated |
+|-----------|------------------|--------------|----------------|
+{% for jpath in join_reliability -%}
+| → [[{{ jpath.target }}]] | {{ jpath.validated_count }} | {{ "%.1f%%" | format(jpath.failure_rate * 100) }} | {{ jpath.last_validated }} |
+{% else -%}
+| *No validated join paths yet* | — | — | — |
+{% endfor %}

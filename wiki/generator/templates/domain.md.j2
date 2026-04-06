@@ -1,0 +1,37 @@
+# Domain: {{ name }}
+
+**Domain ID**: `{{ domain_id }}`
+**Table count**: {{ tables | length }}
+**Context count**: {{ contexts | length }}
+**Domain contacts**: {% for c in contacts %}{{ c }}{% if not loop.last %}, {% endif %}{% endfor %}{% if not contacts %}*unassigned*{% endif %}
+
+## Description
+
+{{ description | default("*No description provided.*") }}
+
+## Sub-domains
+
+{% for sub in sub_domains -%}
+- **{{ sub.name }}**: {{ sub.description | default("") }}
+{% else -%}
+- *No sub-domains defined.*
+{% endfor %}
+
+## Key tables
+
+| Table | Description | Staleness |
+|-------|-------------|-----------|
+{% for t in tables[:20] -%}
+| [[{{ t.table_id }}]] | {{ t.description | truncate(80) | default("—") }} | {{ t.staleness_status | default("FRESH") }} |
+{% endfor %}
+{% if tables | length > 20 %}
+*… and {{ tables | length - 20 }} more. See [[tables/index]] filtered by domain={{ domain_id }}.*
+{% endif %}
+
+## Contexts in this domain
+
+{% for ctx in contexts -%}
+- [[contexts/{{ ctx.context_id }}]] — {{ ctx.name }} ({{ ctx.table_count }} tables)
+{% else -%}
+- *No contexts defined.*
+{% endfor %}

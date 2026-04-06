@@ -1,0 +1,42 @@
+# {{ name }}
+
+**Domain**: {{ domain }}
+**Source**: [TMForum Open API](https://github.com/tmforum-apis/Open_Api_And_Data_Model/blob/master/schemas/{{ domain }}/{{ name }}.schema.json)
+{% if parent_name %}**Extends**: [[{{ parent_domain }}/{{ parent_name }}]]
+{% endif %}
+
+## What this entity represents
+
+{{ description if description else "*No description available in the schema.*" }}
+
+## Attributes
+
+| Attribute | Type | Req | Description |
+|-----------|------|-----|-------------|
+{% for prop in properties -%}
+| `{{ prop.name }}` | {% if prop.ref_name %}{% if prop.is_array %}array of [[{{ prop.ref_domain }}/{{ prop.ref_name }}]]{% else %}[[{{ prop.ref_domain }}/{{ prop.ref_name }}]]{% endif %}{% else %}`{{ prop.type }}`{% endif %} | {% if prop.required %}✓{% else %}—{% endif %} | {{ prop.description if prop.description else "" }} |
+{% else -%}
+| *No attributes defined* | — | — | — |
+{% endfor %}
+
+{% set related = properties | selectattr('ref_name') | list %}
+{% if related %}
+## Relationships
+
+| Related entity | Attribute | Cardinality |
+|---------------|-----------|-------------|
+{% for prop in related | unique(attribute='ref_name') -%}
+| [[{{ prop.ref_domain }}/{{ prop.ref_name }}]] | `{{ prop.name }}` | {% if prop.is_array %}0..*{% else %}0..1{% endif %} |
+{% endfor %}
+{% endif %}
+
+{% if parent_name %}
+## Inheritance
+
+Extends [[{{ parent_domain }}/{{ parent_name }}]]. Inherits all attributes defined on `{{ parent_name }}`.
+{% endif %}
+
+## TMForum reference
+
+- **Schema**: `{{ domain }}/{{ name }}.schema.json`
+- **GitHub**: [View schema](https://github.com/tmforum-apis/Open_Api_And_Data_Model/blob/master/schemas/{{ domain }}/{{ name }}.schema.json)

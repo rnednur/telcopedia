@@ -1,0 +1,38 @@
+# Join: {{ from_table }} → {{ to_table }}
+
+{% if staleness_status == "STALE" %}
+> ⚠️ **STALE** — One or more tables in this join path have schema changes. Treat as low-confidence until re-validated.
+{% endif %}
+
+**Join ID**: `{{ join_id }}`
+**From table**: [[{{ from_table }}]]
+**To table**: [[{{ to_table }}]]
+**Join type**: {{ join_type | default("INNER") }}
+**Cardinality**: {{ cardinality | default("unknown") }}
+**Reliability score**: {{ "%.1f%%" | format(reliability_score * 100) }}
+**Validated queries**: {{ validated_count | default(0) }}
+**Last validated**: {{ last_validated | default("never") }}
+
+## Join columns
+
+| From column | To column | Notes |
+|-------------|-----------|-------|
+{% for jc in join_columns -%}
+| `{{ jc.from_col }}` | `{{ jc.to_col }}` | {{ jc.notes | default("") }} |
+{% endfor %}
+
+## Usage notes
+
+{% for note in usage_notes -%}
+- {{ note }}
+{% else -%}
+- *No usage notes.*
+{% endfor %}
+
+## Failure history
+
+{% for failure in failures[-5:] -%}
+- {{ failure.date }}: {{ failure.mode }} — {{ failure.notes | default("") }}
+{% else -%}
+- *No recorded failures.*
+{% endfor %}

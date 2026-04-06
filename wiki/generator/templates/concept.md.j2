@@ -1,0 +1,43 @@
+# Concept: {{ name }}
+
+**Concept ID**: `{{ concept_id }}`
+**Domain**: [[{{ domain | default("unknown") }}]]
+**Last updated**: {{ updated_at }}
+
+## Definition
+
+{{ definition }}
+
+## Derivation formula
+
+```
+{{ formula | default("*Formula not documented.*") }}
+```
+
+## Source tables
+
+{% for t in source_tables -%}
+- [[{{ t.table_id }}]] — `{{ t.column }}` ({{ t.role | default("input") }})
+{% else -%}
+- *No source tables identified.*
+{% endfor %}
+
+## Aggregation function
+
+{{ aggregation_fn | default("*Not specified.*") }}
+
+## Related concepts
+
+{% for rc in related_concepts -%}
+- [[concepts/{{ rc }}]]
+{% else -%}
+- *None.*
+{% endfor %}
+
+## Related contexts
+
+{% for ctx in contexts -%}
+- [[contexts/{{ ctx }}]]
+{% else -%}
+- *None.*
+{% endfor %}

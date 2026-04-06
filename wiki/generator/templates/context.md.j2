@@ -1,0 +1,44 @@
+# Context: {{ name }}
+
+**Context ID**: `{{ context_id }}`
+**Domain**: [[{{ domain | default("unknown") }}]]
+**Owner team**: {{ owner_team | default("*unassigned*") }}
+**Table count**: {{ tables | length }}
+**Created**: {{ created_at }}
+**Last updated**: {{ updated_at }}
+
+## Description
+
+{{ description }}
+
+## Primary questions this context answers
+
+{% for q in primary_questions -%}
+- {{ q }}
+{% else -%}
+- *No primary questions documented.*
+{% endfor %}
+
+## Member tables
+
+| Table | Domain | Staleness | Primary |
+|-------|--------|-----------|---------|
+{% for t in tables -%}
+| [[{{ t.table_id }}]] | {{ t.domain | default("—") }} | {{ t.staleness_status | default("FRESH") }} | {{ "Yes" if t.primary else "No" }} |
+{% endfor %}
+
+## Recommended joins
+
+{% for join in recommended_joins -%}
+- [[{{ join.from_table }}]] → [[{{ join.to_table }}]] via `{{ join.join_col }}` (reliability: {{ "%.0f%%" | format(join.reliability * 100) }})
+{% else -%}
+- *No recommended joins documented.*
+{% endfor %}
+
+## Related contexts
+
+{% for rc in related_contexts -%}
+- [[contexts/{{ rc }}]]
+{% else -%}
+- *None.*
+{% endfor %}

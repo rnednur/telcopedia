@@ -1,0 +1,119 @@
+version: "3.9"
+
+services:
+  # ── PostgreSQL with Apache AGE + pgvector ──────────────────────────────────
+  postgres:
+    image: apache/age:PG16_latest
+    container_name: telcopedia-postgres
+    environment:
+      POSTGRES_USER: telcopedia
+      POSTGRES_PASSWORD: telcopedia
+      POSTGRES_DB: telcopedia
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telcopedia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── fake-gcs-server (local GCS emulator) ─────────────────────────────────
+  gcs:
+    image: fsouza/fake-gcs-server:latest
+    container_name: telcopedia-gcs
+    ports:
+      - "4443:4443"
+    command: ["-scheme", "http", "-port", "4443", "-backend", "memory"]
+    volumes:
+      - gcs_data:/storage
+
+  # ── Wiki Viewer / Editor ──────────────────────────────────────────────────
+  wiki-viewer:
+    build:
+      context: .
+      dockerfile: wiki/viewer/Dockerfile
+    container_name: telcopedia-wiki-viewer
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      GCS_ENDPOINT: http://gcs:4443
+      MCP_METADATA_URL: http://mcp-metadata:8080
+    depends_on:
+      gcs:
+        condition: service_started
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./wiki/viewer
+          target: /app/wiki/viewer
+
+  # ── MCP-1: Metadata Generation ────────────────────────────────────────────
+  mcp-metadata:
+    build:
+      context: .
+      dockerfile: mcp/metadata/Dockerfile
+    container_name: telcopedia-mcp-metadata
+    ports:
+      - "8001:8080"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://telcopedia:telcopedia@postgres:5432/telcopedia
+      GCS_ENDPOINT: http://gcs:4443
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./mcp/metadata
+          target: /app
+
+  # ── MCP-2: Context Management ─────────────────────────────────────────────
+  mcp-context:
+    build:
+      context: .
+      dockerfile: mcp/context/Dockerfile
+    container_name: telcopedia-mcp-context
+    ports:
+      - "8002:8080"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://telcopedia:telcopedia@postgres:5432/telcopedia
+      GCS_ENDPOINT: http://gcs:4443
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./mcp/context
+          target: /app
+
+  # ── MCP-3: Asset Search ───────────────────────────────────────────────────
+  mcp-search:
+    build:
+      context: .
+      dockerfile: mcp/search/Dockerfile
+    container_name: telcopedia-mcp-search
+    ports:
+      - "8003:8080"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://telcopedia:telcopedia@postgres:5432/telcopedia
+      GCS_ENDPOINT: http://gcs:4443
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./mcp/search
+          target: /app
+
+volumes:
+  postgres_data:
+  gcs_data:

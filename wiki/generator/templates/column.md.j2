@@ -1,0 +1,33 @@
+# {{ table_id }}.{{ column_name }}
+
+**Table**: [[{{ table_id }}]]
+**Data type**: `{{ data_type }}`
+**Mode**: {{ mode }}
+**Is join key**: {{ "Yes" if is_join_key else "No" }}
+**Null rate**: {{ "%.1f%%" | format(null_rate * 100) }}
+{% if min_val is not none %}**Value range**: `{{ min_val }}` → `{{ max_val }}`{% endif %}
+{% if distinct_count is not none %}**Distinct values**: ~{{ distinct_count | int | format_number }}{% endif %}
+
+## Description
+
+{{ description | default("*No description provided.*") }}
+
+## Null semantics
+
+{{ null_semantics | default("NULL values have no specific documented meaning for this column.") }}
+
+## Join targets
+
+{% for jt in join_targets -%}
+- [[{{ jt.table_id }}]].`{{ jt.column }}` — {{ jt.notes | default("") }}
+{% else -%}
+- *No join targets identified.*
+{% endfor %}
+
+## Known issues
+
+{% for issue in known_issues -%}
+- {{ issue }}
+{% else -%}
+- *No known issues.*
+{% endfor %}
